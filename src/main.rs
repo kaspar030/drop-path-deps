@@ -1,5 +1,3 @@
-use std::io::Write;
-
 use anyhow::Result;
 use argh::FromArgs;
 
@@ -12,66 +10,27 @@ struct Args {
     /// crates to drop path dependencies from
     #[argh(option, short = 'c', arg_name = "crate", long = "crate")]
     crates: Vec<String>,
-
-    /// drop *all* path dependencies
-    #[argh(switch)]
-    all: bool,
 }
 
 fn main() -> Result<()> {
-    use toml_edit::DocumentMut;
-
     let args: Args = argh::from_env();
 
-    for file in args.manifests {
-        let mut changed = false;
-        let toml = std::fs::read_to_string(&file)?;
-        if !toml.contains("dependencies") {
-            println!("{file}: doesn't contain \"dependencies\"");
-            continue;
-        }
-        let mut doc = toml.parse::<DocumentMut>().expect("invalid doc");
+    let crate_refs: Vec<&str> = args.crates.iter().map(|s| s.as_str()).collect();
 
-        if let Some(deps) = doc.get_mut("dependencies") {
-            if args.all {
-                let deps = deps.as_table_like_mut().unwrap();
-                for (crate_, dep) in deps.iter_mut() {
-                    if let Some(dep) = dep.as_table_like_mut() {
-                        if dep.contains_key("path") {
-                            println!(
-                                "{file}: {crate_}: removing path \"{}\"",
-                                dep.get("path").unwrap().as_str().unwrap()
-                            );
-                            dep.remove("path");
-                            changed = true;
-                        }
-                    }
-                }
-            } else {
-                for crate_ in &args.crates {
-                    if let Some(dep) = deps.get_mut(crate_) {
-                        if let Some(dep) = dep.as_table_like_mut() {
-                            if dep.contains_key("path") {
-                                println!(
-                                    "{file}: {crate_}: removing path \"{}\"",
-                                    dep.get("path").unwrap().as_str().unwrap()
-                                );
-                                dep.remove("path");
-                                changed = true;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if changed {
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .truncate(true)
-                .open(file)?;
+    let filter = if crate_refs.is_empty() {
+        None
+    } else {
+        Some(crate_refs.as_slice())
+    };
 
-            file.write_all(doc.to_string().as_bytes())?;
-        }
+    let manifests = if args.manifests.is_empty() {
+        vec!["Cargo.toml".to_string()]
+    } else {
+        args.manifests
+    };
+
+    for file in &manifests {
+        drop_path_deps::drop_path_deps(file, filter)?;
     }
 
     Ok(())
