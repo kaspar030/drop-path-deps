@@ -27,32 +27,31 @@ pub fn drop_path_deps(path: &str, crates: Option<&[&str]>) -> Result<bool> {
             None => {
                 // Drop all path dependencies
                 for (crate_, dep) in deps.iter_mut() {
-                    if let Some(dep) = dep.as_table_like_mut() {
-                        if dep.contains_key("path") {
-                            println!(
-                                "{path}: {crate_}: removing path \"{}\"",
-                                dep.get("path").unwrap().as_str().unwrap()
-                            );
-                            dep.remove("path");
-                            changed = true;
-                        }
+                    if let Some(dep) = dep.as_table_like_mut()
+                        && dep.contains_key("path")
+                    {
+                        println!(
+                            "{path}: {crate_}: removing path \"{}\"",
+                            dep.get("path").unwrap().as_str().unwrap()
+                        );
+                        dep.remove("path");
+                        changed = true;
                     }
                 }
             }
             Some(filter) => {
                 // Drop path dependencies only for the specified crates
                 for crate_ in filter {
-                    if let Some(dep) = deps.get_mut(crate_) {
-                        if let Some(dep) = dep.as_table_like_mut() {
-                            if dep.contains_key("path") {
-                                println!(
-                                    "{path}: {crate_}: removing path \"{}\"",
-                                    dep.get("path").unwrap().as_str().unwrap()
-                                );
-                                dep.remove("path");
-                                changed = true;
-                            }
-                        }
+                    if let Some(dep) = deps.get_mut(crate_)
+                        && let Some(dep) = dep.as_table_like_mut()
+                        && dep.contains_key("path")
+                    {
+                        println!(
+                            "{path}: {crate_}: removing path \"{}\"",
+                            dep.get("path").unwrap().as_str().unwrap()
+                        );
+                        dep.remove("path");
+                        changed = true;
                     }
                 }
             }
