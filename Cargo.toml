@@ -1,7 +1,10 @@
 [package]
 name = "drop-path-deps"
+description = "drop path dependencies from Cargo.toml files"
+repository = "https://github.com/kaspar030/drop-path-deps"
+license = "Apache-2.0"
 version = "0.2.0"
-edition = "2021"
+edition = "2024"
 
 [dependencies]
 anyhow = "1.0.102"
